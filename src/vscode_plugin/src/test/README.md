@@ -1,6 +1,6 @@
 # vscode_plugin 测试套件说明
 
-本目录包含 NAPI Generator 的三套测试树，统一命名为 `suite_v1` / `suite_v2` / `suite_v3`。三套用例相互独立，各自有独立的 Mocha 入口，可按需单独运行。
+本目录包含 NAPI Generator 的三套测试树，统一命名为 `suite` / `suite_v2` / `suite_v3`。三套用例相互独立，各自有独立的 Mocha 入口，可按需单独运行。
 
 > 测试目标：`src/parse`（TypeScript 解析）、`src/gen`（d.ts / C++ 代码生成）、`src/gen/gendtscpp`（TS ↔ C++ 类型转换）等模块。
 
@@ -9,10 +9,10 @@
 ```text
 src/test/
 ├── README.md                  # 本文件
-├── runTest.ts                 # suite_v1 入口（VS Code Extension Host）
+├── runTest.ts                 # suite 入口（VS Code Extension Host）
 ├── runTest_v2.ts              # suite_v2 入口
 ├── runTest_v3.ts              # suite_v3 入口
-├── suite_v1/                  # 原有主测试套件（TDD：suite + test）
+├── suite/                  # 原有主测试套件（TDD：suite + test）
 │   ├── index.ts
 │   ├── common/
 │   ├── gen/
@@ -40,23 +40,23 @@ src/test/
 
 ## 三套测试的区别
 
-| 维度 | `suite_v1` | `suite_v2` | `suite_v3` |
+| 维度 | `suite` | `suite_v2` | `suite_v3` |
 |---|---|---|---|
 | 定位 | 原有主回归套件 | 规模/数量门禁验证 | 物理化、可审计用例 |
 | Mocha UI | `tdd`（`suite` + `test`） | `tdd`（`suite` + `test`） | `bdd`（`describe` + `it`） |
 | 用例组织 | 物理 `test()`，按模块/分片存放 | 共享场景表 + 运行时批量注册 | 每条用例物理展开为 `it()` |
-| 入口 | `runTest.ts` → `suite_v1/index.ts` | `runTest_v2.ts` → `suite_v2/index.ts` | `runTest_v3.ts` → `suite_v3/index.ts` |
+| 入口 | `runTest.ts` → `suite/index.ts` | `runTest_v2.ts` → `suite_v2/index.ts` | `runTest_v3.ts` → `suite_v3/index.ts` |
 | 运行命令 | `npm test` / `npm run test:v1` | `npm run test:v2` | `npm run test:v3` |
 | 数量级 | 约 4.3 万条 `test()` | 冒烟默认 200 条/套；全量目标 58.5 万+ | 子集 900 条；全量由 `bulk/` 生成 |
 | 适用场景 | 日常功能/性能/稳定性回归 | 大批量类型组合覆盖、数量门禁 | 测试报告、静态扫描、commonlibrary/Hypium 风格对齐 |
 
-### `suite_v1`：主测试套件
+### `suite`：主测试套件
 
-- 入口：`runTest.ts`，加载 `out/test/suite_v1/**/**.test.js`。
+- 入口：`runTest.ts`，加载 `out/test/suite/**/**.test.js`。
 - 使用 TDD 风格：`suite('...', function () { test('...', function () { ... }); })`。
 - 覆盖 `common`、`gen`、`parse`、`performance`、`stability` 五个子目录。
 - 支持 xunit 报告：当 `conf` 中开启报告配置时，结果写入输出目录的 `testres.xunit.xml`。
-- `suite_v1/index.ts` **只加载自身目录**，不会把 `suite_v2` / `suite_v3` 一起扫入（避免 TDD/BDD UI 冲突）。
+- `suite/index.ts` **只加载自身目录**，不会把 `suite_v2` / `suite_v3` 一起扫入（避免 TDD/BDD UI 冲突）。
 
 ### `suite_v2`：表驱动 + 数量门禁
 
@@ -88,9 +88,9 @@ src/test/
 npm install
 npm run compile
 
-# suite_v1
-npm test                 # 兼容原命令，等价于运行 suite_v1
-npm run test:v1          # 显式运行 suite_v1
+# suite
+npm test                 # 兼容原命令，等价于运行 suite
+npm run test:v1          # 显式运行 suite
 
 # suite_v2
 npm run suite_v2:count   # 数量门禁
@@ -136,14 +136,14 @@ npm run suite_v3:generate:full
 
 `src/vscode_plugin/.vscode/launch.json` 提供两个调试配置：
 
-- `Run Extension Tests`：加载 `out/test/suite_v1/index`，运行 `suite_v1`。
-- `Run Extension Single-Tests`：加载 `out/test/suite_v1/indexsingle`，用于单文件调试；该入口需按需自行创建。
+- `Run Extension Tests`：加载 `out/test/suite/index`，运行 `suite`。
+- `Run Extension Single-Tests`：加载 `out/test/suite/indexsingle`，用于单文件调试；该入口需按需自行创建。
 
 也可以直接按 `F5` 运行，结果输出在“调试控制台”。
 
 ## 新增用例
 
-### 新增 suite_v1 用例
+### 新增 suite 用例
 
 1. 在对应模块目录下新增 `*.test.ts`，文件名以 `.test.ts` 结尾。
 2. 使用 TDD 风格 `suite()` + `test()`。
@@ -162,22 +162,15 @@ npm run suite_v3:generate:full
 2. 执行 `npm run suite_v3:generate` 重新生成子集，不要手工修改生成文件和 `summary.json`。
 3. 执行 `npm run suite_v3:count` 与 `npm run test:v3` 验证。
 
-## 命名调整说明
+## 命名说明
 
-原 `suite` 目录已删除，新增 `suite_v1` 目录，历史命令保持兼容：
-
-| 旧路径/命令 | 新路径/命令 |
-|---|---|
-| `src/test/suite/` | `src/test/suite_v1/` |
-| `out/test/suite/index` | `out/test/suite_v1/index` |
-| `--extensionTestsPath=.../suite/index` | `--extensionTestsPath=.../suite_v1/index` |
-| `npm test`（原 suite） | `npm test` 或 `npm run test:v1` |
+主测试套件目录统一为 `suite`；`suite_v2` / `suite_v3` 保持独立命名。
 
 ## 当前规模（2026-11-23 统计）
 
 | 测试树 | 文件数 | 行数 | 说明 |
 |---|---:|---:|---|
-| `suite_v1` | 1,259 | 1,523,787 | 含 `performance` / `stability` 大批量分片 |
+| `suite` | 1,259 | 1,523,787 | 含 `performance` / `stability` 大批量分片 |
 | `suite_v2` | 14 | 1,189 | 表驱动源码，运行时展开 |
 | `suite_v3` | 54 | 21,927 | 默认子集 900 条 `it` |
 | 其他（入口/README） | 4 | 184 | `runTest*.ts` 与本文档 |
